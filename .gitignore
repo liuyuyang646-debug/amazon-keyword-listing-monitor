@@ -1,0 +1,20 @@
+# Local databases, scan history, encrypted credentials and backups.
+data/
+
+# Runtime output.
+*.log
+*.pid
+
+# Dependencies and local environment files.
+node_modules/
+.env
+.env.*
+
+# OS/editor files.
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local design-review browser profiles and screenshots.
+.taste-skill/

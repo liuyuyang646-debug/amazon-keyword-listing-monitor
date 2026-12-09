@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software" data-radius="sharp" data-buttons="solid">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="集中查看 Amazon 关键词下的商品、卖家、价格、排名与异常变化。">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#f7f9fa">
+  <title>Amazon 关键词链接监控器</title>
+  <link rel="stylesheet" href="/style.css?v=20261124-19">
+  <link rel="stylesheet" href="/features.css?v=20261207-29">
+</head>
+<body>
+  <a class="skip-link" href="#appMain">跳到监控内容</a>
+  <header>
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><h1>Amazon 关键词链接监控器</h1>
+      <p>统计卖家产品数，跟踪新上架、搜索消失与链接变狗</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="providerBadge" class="badge neutral">检查采集方式…</span>
+      <button id="anomalyCenterBtn" class="secondary">异常中心</button>
+      <button id="sellerWatchBtn" class="secondary">卖家监控</button>
+      <a class="button secondary" href="/api/backup.db">备份数据</a>
+      <button id="settingsBtn" class="secondary">设置</button>
+    </div>
+  </header>
+
+  <main id="appMain">
+    <aside class="sidebar">
+      <form id="keywordForm">
+        <label for="keywordInput">新增监控词</label>
+        <div class="input-row"><input id="keywordInput" placeholder="例如 face love foundation" required><button>添加</button></div>
+      </form>
+      <div class="sidebar-title">监控列表</div>
+      <div id="keywordList" class="keyword-list"><div class="empty">尚未添加搜索词</div></div>
+    </aside>
+
+    <section class="content">
+      <div id="emptyState" class="panel empty-state">
+        <div class="empty-icon">◎</div>
+        <h2>先添加一个要监控的搜索词</h2>
+        <p>首次扫描建立基准，第二次起才会识别新上架和消失链接。</p>
+      </div>
+
+      <div id="dashboard" hidden>
+        <div class="title-row">
+          <div><h2 id="keywordTitle"></h2><p id="lastScan">尚未扫描</p></div>
+          <div class="actions top-actions"><select id="exportScope" aria-label="导出范围"><option value="all">导出全部</option><option value="filtered">导出当前筛选</option></select><button id="exportBtn" class="secondary">导出CSV</button><button id="scanHistoryBtn" class="secondary">扫描记录</button><button id="manageKeywordBtn" class="secondary">管理监控词</button><button id="sellerSpriteLoginBtn" class="secondary">打开卖家精灵登录</button><button id="backfillDatesBtn" class="secondary">补齐上架时间</button><button id="scanBtn">立即扫描</button></div>
+        </div>
+        <div id="scanAttemptNotice" class="scan-attempt-notice" hidden></div>
+        <div class="stats">
+          <div class="stat clickable-stat" id="totalStat" title="点击只看当前搜索结果"><span>当前链接</span><strong id="totalCount">0</strong></div>
+          <div class="stat clickable-stat" id="sellerStat" title="点击查看卖家明细"><span>卖家数量</span><strong id="sellerCount">0</strong></div>
+          <div class="stat danger clickable-stat" id="dogStat" title="点击只看页面不存在/变狗"><span>页面不存在/变狗</span><strong id="dogCount">0</strong></div>
+          <div class="stat unavailable-stat clickable-stat" id="unavailableStat" title="点击只看商品不可售"><span>商品不可售</span><strong id="unavailableCount">0</strong></div>
+          <div class="stat warn clickable-stat" id="missingStat" title="点击只看搜索消失"><span>搜索消失</span><strong id="missingCount">0</strong></div>
+          <div class="stat blocked-stat clickable-stat" id="blockedStat" title="点击只看受限链接"><span>验证码/访问受限</span><strong id="blockedCount">0</strong></div>
+        </div>
+        <div id="historicalChangeSummary" class="historical-change-summary"></div>
+        <div id="scanSummary" class="scan-summary" hidden></div>
+
+        <div class="grid-two">
+          <section class="panel">
+            <div class="panel-title product-panel-title"><div><h3>链接明细</h3><span id="productFilterLabel">消失≠变狗</span></div><div class="panel-tools table-controls"><select id="productSellerFilter" aria-label="按卖家筛选"><option value="all">全部卖家</option></select><select id="productStatusFilter" aria-label="按状态筛选"><option value="all">全部状态</option><option value="current">当前搜索结果</option><option value="active">所有在线</option><option value="in_stock">有货 In Stock</option><option value="page_online">页面在线（库存未识别）</option><option value="unavailable">商品不可售</option><option value="missing">搜索消失</option><option value="dog">页面不存在/变狗</option><option value="blocked">验证码/访问受限</option><option value="unknown">其他未识别</option></select><select id="productSort" aria-label="商品排序"><option value="rank">按搜索排名</option><option value="date_desc">上架时间：新 → 旧</option><option value="date_asc">上架时间：旧 → 新</option><option value="price_desc">价格：高 → 低</option><option value="price_asc">价格：低 → 高</option></select><button id="clearProductFilter" class="mini secondary" hidden>重置</button></div></div>
+            <div class="advanced-filters"><input id="productSearch" type="search" placeholder="搜索 ASIN、标题、品牌或卖家"><div class="price-range"><span>$</span><input id="minPrice" type="number" min="0" step="0.01" placeholder="最低价"><span>—</span><input id="maxPrice" type="number" min="0" step="0.01" placeholder="最高价"></div><select id="dateRange" aria-label="上架时间范围"><option value="all">全部上架时间</option><option value="7">最近7天</option><option value="30">最近30天</option><option value="90">最近90天</option><option value="missing">仅看上架时间缺失</option></select></div>
+            <div id="batchToolbar" class="batch-toolbar" hidden><strong>已选择 <span id="selectedCount">0</span> 条</strong><button id="batchExcludeBtn" class="mini secondary">批量剔除</button><button id="batchExportBtn" class="mini secondary">导出选中</button><button id="batchClearBtn" class="mini secondary">取消选择</button></div>
+            <div class="table-wrap"><table class="monitor-table"><colgroup><col class="col-check"><col class="col-rank"><col class="col-product"><col class="col-brand"><col class="col-seller"><col class="col-price"><col class="col-bsr"><col class="col-date"><col class="col-status"></colgroup><thead><tr><th><input id="selectAllProducts" type="checkbox" aria-label="选择当前结果"></th><th>排名</th><th>ASIN / 商品</th><th>品牌</th><th>卖家</th><th>价格</th><th>大类排名</th><th>上架时间</th><th>状态</th></tr></thead><tbody id="productRows"></tbody></table></div>
+          </section>
+          <div class="right-column">
+            <section class="panel"><div class="panel-title"><h3>卖家产品数</h3><span>本搜索词下</span></div><div id="sellerRows" class="seller-rows"></div></section>
+            <section class="panel"><div class="panel-title"><h3>变化记录</h3><span>最新100条</span></div><div id="eventRows" class="events"></div></section>
+            <section class="panel"><div class="panel-title"><h3>已剔除链接</h3><span id="excludedCount">0条</span></div><div id="excludedRows" class="excluded-rows"></div></section>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="settingsDialog">
+    <form id="settingsForm" method="dialog">
+      <div class="dialog-title"><h2>监控设置</h2><button type="button" class="icon" id="closeSettings">×</button></div>
+      <label>站点<select name="marketplace"><option>US</option><option>CA</option><option>UK</option><option>DE</option><option>FR</option><option>IT</option><option>ES</option><option>JP</option></select></label>
+      <label>采集方式<select name="provider"><option value="auto">自动：免费接口优先，失败转直抓</option><option value="direct">完全免费直抓</option><option value="brightdata">Bright Data免费额度</option></select></label>
+      <div class="form-grid"><label>搜索页数<input name="max_pages" type="number" min="1" max="10"></label><label>最多产品数<input name="max_products" type="number" min="5" max="300"></label></div>
+      <div class="form-grid"><label>每月接口额度（每月1日重置）<input name="api_monthly_cap" type="number" min="0" max="5000"></label><label>每日扫描小时<input name="schedule_hour" type="number" min="0" max="23"></label></div>
+      <label class="check"><input name="schedule_enabled" type="checkbox"> 工具开启时，每天自动扫描</label>
+      <div id="apiInfo" class="notice"></div>
+      <div class="notice">范围越大，扫描越慢，完全免费直抓也越容易遇到亚马逊验证码。建议先使用默认的3页、100个产品。</div>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelSettings">取消</button><button type="submit">保存</button></div>
+    </form>
+  </dialog>
+  <dialog id="keywordDialog">
+    <form id="keywordManageForm" method="dialog">
+      <div class="dialog-title"><h2>管理监控词</h2><button type="button" class="icon" id="closeKeywordDialog">×</button></div>
+      <label>监控词<input id="manageKeywordName" required></label>
+      <label>分组<input id="manageKeywordGroup" placeholder="例如：粉底、黑籽油"></label>
+      <label class="check"><input id="manageKeywordEnabled" type="checkbox"> 启用此监控词</label>
+      <div class="form-grid"><label class="check"><input id="manageScheduleEnabled" type="checkbox"> 每日自动扫描</label><label>单独扫描小时<input id="manageScheduleHour" type="number" min="0" max="23" placeholder="留空使用全局设置"></label></div>
+      <div class="notice">暂停后保留所有历史数据，仅停止自动扫描。删除会清除该监控词的扫描和变化记录。</div>
+      <div class="dialog-actions split-actions"><button type="button" class="danger-button" id="deleteKeywordBtn">删除监控词</button><span></span><button type="button" class="secondary" id="cancelKeywordDialog">取消</button><button type="submit">保存</button></div>
+    </form>
+  </dialog>
+  <dialog id="historyDialog" class="wide-dialog">
+    <div class="history-dialog-content">
+      <div class="dialog-title"><div><h2 id="historyTitle">ASIN 历史记录</h2><p id="historySubtitle"></p></div><button type="button" class="icon" id="closeHistoryDialog">×</button></div>
+      <div id="historyImageChanges" class="history-image-changes"></div>
+      <div id="historyEvents" class="history-events"></div>
+      <div class="history-table-wrap"><table><thead><tr><th>检查时间</th><th>排名</th><th>价格</th><th>卖家</th><th>状态</th><th>标题/主图</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+    </div>
+  </dialog>
+  <dialog id="imagePreviewDialog" class="image-preview-dialog">
+    <div class="image-preview-shell">
+      <div class="dialog-title"><div><h2 id="imagePreviewTitle">历史主图</h2><p>点击下方按钮可在新标签页打开原始尺寸图片。</p></div><button type="button" class="icon" id="closeImagePreview" aria-label="关闭图片预览">×</button></div>
+      <div class="image-preview-stage"><img id="imagePreviewImage" alt="历史主图大图预览"><div id="imagePreviewError" class="image-preview-error" hidden>图片已失效，请尝试打开原图。</div></div>
+      <div class="image-preview-actions"><a id="imagePreviewOriginal" class="button secondary" target="_blank" rel="noreferrer">打开原图</a><button type="button" id="closeImagePreviewBottom">关闭预览</button></div>
+    </div>
+  </dialog>
+  <dialog id="annotationDialog"><form id="annotationForm" method="dialog"><div class="dialog-title"><h2 id="annotationTitle">商品备注</h2><button type="button" class="icon" id="closeAnnotationDialog">×</button></div><input id="annotationAsin" type="hidden"><label>负责人<input id="annotationOwner" placeholder="例如：刘煜阳"></label><label>标签<input id="annotationTags" placeholder="多个标签用逗号分隔"></label><label>风险级别<select id="annotationPriority"><option>普通</option><option>关注</option><option>高风险</option></select></label><label>备注<textarea id="annotationNote" rows="5" placeholder="记录判断、处理过程或后续计划"></textarea></label><div class="dialog-actions"><button type="button" class="secondary" id="cancelAnnotationDialog">取消</button><button type="submit">保存</button></div></form></dialog>
+  <dialog id="anomalyDialog" class="wide-dialog"><div class="history-dialog-content"><div class="dialog-title"><h2>异常中心</h2><button type="button" class="icon" id="closeAnomalyDialog">×</button></div><div id="anomalyRows" class="anomaly-rows"></div></div></dialog>
+  <dialog id="sellerWatchDialog" class="wide-dialog"><div class="history-dialog-content"><div class="dialog-title"><div><h2>卖家监控</h2><p>“关键词范围”来自现有监控数据；“检查店铺”最多采集设置中的商品上限，不代表店铺全部商品。</p></div><button type="button" class="icon" id="closeSellerWatchDialog">×</button></div><div id="watchedSellerRows" class="watched-seller-rows"></div></div></dialog>
+  <dialog id="scanHistoryDialog" class="wide-dialog"><div class="history-dialog-content"><div class="dialog-title"><h2>扫描记录</h2><button type="button" class="icon" id="closeScanHistoryDialog">×</button></div><div id="scanHistoryRows" class="scan-history-rows"></div></div></dialog>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="/app.js?v=20261207-26"></script>
+</body>
+</html>
